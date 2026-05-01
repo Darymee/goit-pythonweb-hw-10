@@ -25,7 +25,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
+    return pwd_context.hash(password[:72])
 
 
 def create_token(data: dict, expires_delta: timedelta) -> str:
@@ -41,23 +41,34 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 
 
 def create_email_token(email: str) -> str:
-    return create_token({"sub": email, "scope": "email_verification"}, timedelta(hours=EMAIL_TOKEN_EXPIRE_HOURS))
+    return create_token(
+        {"sub": email, "scope": "email_verification"},
+        timedelta(hours=EMAIL_TOKEN_EXPIRE_HOURS),
+    )
 
 
 def decode_email_token(token: str) -> str:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         if payload.get("scope") != "email_verification":
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token scope")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token scope"
+            )
         email = payload.get("sub")
         if email is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token"
+            )
         return email
     except JWTError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired token"
+        )
 
 
-def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
+def get_current_user(
+    token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
+) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -79,5 +90,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 
 def get_current_confirmed_user(current_user: User = Depends(get_current_user)) -> User:
     if not current_user.confirmed:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Email is not verified")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Email is not verified"
+        )
     return current_user
