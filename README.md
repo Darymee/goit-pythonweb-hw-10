@@ -1,48 +1,54 @@
-# Contacts API (FastAPI + PostgreSQL)
+# goit-pythonweb-hw-10
 
-### `.env` example
+REST API для контактів із JWT-авторизацією, верифікацією email, CORS, rate limit
+для `/users/me` та оновленням аватара через Cloudinary.
 
-```env
-POSTGRES_DB=contacts_db
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-DATABASE_URL=postgresql://postgres:postgres@db:5432/contacts_db
-```
+## Запуск
 
-### Запустити через Docker
+1. Скопіюйте змінні середовища:
 
 ```bash
-docker-compose up --build
+cp .env.example .env
 ```
 
----
+2. Заповніть `.env`, особливо `SECRET_KEY`, SMTP та Cloudinary-змінні.
 
-## Документація API
+3. Запустіть сервіси:
 
-Swagger доступний за адресою: http://localhost:8000/docs
-
----
-
-## Основні ендпоінти
-
-### Контакти
-
-- `POST /contacts/` — створити контакт
-- `GET /contacts/` — отримати список контактів (з пошуком)
-- `GET /contacts/{id}` — отримати контакт
-- `PUT /contacts/{id}` — оновити контакт
-- `DELETE /contacts/{id}` — видалити контакт
-
-### Додатково
-
-- `GET /contacts/upcoming/birthdays` — контакти з ДН на 7 днів
-
----
-
-## Пошук
-
-Можна використовувати query-параметри:
-
+```bash
+docker compose up --build
 ```
-/contacts/?first_name=Ivan&last_name=Shevchenko&email=test@mail.com
-```
+
+Документація API: `http://localhost:8000/docs`.
+
+## Аутентифікація
+
+Після логіну ви отримуєте `access_token`.
+
+Для доступу до захищених маршрутів додайте заголовок:
+
+Authorization: Bearer <your_access_token>
+
+## Email verification
+
+Після реєстрації користувач повинен підтвердити email. Без підтвердження доступ
+до контактів заборонений.
+
+## Контакти
+
+Користувач має доступ лише до власних контактів.
+
+## Основні маршрути
+
+- `POST /auth/register` — реєстрація користувача, повертає `201 Created`, пароль
+  хешується.
+- `POST /auth/login` — логін через OAuth2 form-data: `username=<email>`,
+  `password=<password>`, повертає `access_token`.
+- `GET /auth/verify/{token}` — підтвердження email.
+- `POST /auth/request-email` — повторно надіслати лист підтвердження.
+- `GET /users/me` — дані поточного користувача, обмежено 5 запитів на хвилину.
+- `PATCH /users/avatar` — завантаження аватара у Cloudinary.
+- `/contacts/` — CRUD контактів тільки для підтвердженого користувача.
+
+Якщо SMTP не налаштовано, посилання для верифікації буде виведено в консоль
+застосунку.
